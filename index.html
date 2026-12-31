@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Addle Music</title>
+<meta name="claude:search" content="A streaming-style music player with ten free, openly licensed songs stored inside it and songs added from YouTube links, from classical piano to disco, reggae and chiptune. Browse mixes and genres, search, favourite songs, shuffle, repeat, queue songs and set a sleep timer. Large cover art tiles, a sidebar or tab bar, and a full-screen now playing view over blurred artwork.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161514);--side:light-dark(#f5f3f1,#1f1d1c);--ink:light-dark(#1b1917,#f7f4f1);--dim:light-dark(#6d6762,#a8a19b);--line:light-dark(#e6e1dc,#34302d);--hot:light-dark(#d93a16,#ff6f4a);--bar:light-dark(#fffffff2,#2a2725f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px;min-width:44px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+svg{width:24px;height:24px;fill:currentColor;display:block;margin:auto}
+img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+h1{font-size:34px;line-height:1.05;margin:0 0 18px;font-weight:800}h2{font-size:22px;margin:34px 0 12px;font-weight:700;line-height:1.15}p{margin:0}
+small{font-size:14px;color:var(--dim);display:block}
+.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.on{color:var(--hot)}
+input[type=range]{color:inherit;appearance:none;-webkit-appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,currentColor var(--p,0%),#8886 var(--p,0%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,currentColor var(--p,0%),#8886 var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:currentColor;margin-top:-5px}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:currentColor}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+</head>
+<body>
+<style>
+#app{height:100%;display:grid;grid-template:"side main" minmax(0,1fr) "side bar" auto/220px minmax(0,1fr)}
+nav{grid-area:side;background:var(--side);padding:22px 12px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line)}
+nav b{font-size:24px;font-weight:800;padding:0 12px 16px}
+nav button{display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:10px;font-weight:600;text-align:left}
+nav svg{margin:0;color:var(--hot)}nav button[aria-current=page]{background:light-dark(#e6e1dc,#38332f)}
+main{grid-area:main;overflow-y:auto;padding:28px clamp(16px,3vw,40px) 40px}
+main>section{max-width:1160px;margin:auto}
+.row{display:grid;grid-auto-flow:column;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1*clamp(16px,3vw,40px));padding:0 clamp(16px,3vw,40px) 8px;scroll-padding-inline:clamp(16px,3vw,40px);scrollbar-width:none}
+.row>*{scroll-snap-align:start;text-align:left}
+.mix{grid-auto-columns:min(74vw,290px)}.mix button{border-radius:14px;overflow:hidden;color:#fff;display:flex;flex-direction:column}
+.quad{display:grid;grid-template-columns:1fr 1fr;width:100%}.mix span{padding:14px 16px 16px;display:block;width:100%;flex:1}.mix strong{font-size:20px;display:block}.mix i{font-style:normal;font-size:14px;opacity:.95}
+.tiles{grid-auto-columns:min(40vw,170px)}.tiles img{border-radius:10px;margin-bottom:8px;box-shadow:0 3px 10px #0003}.tiles strong{display:block;font-weight:600}
+</style>
+<div id="app">
+<nav aria-label="Main">
+<b>Addle Music</b>
+<button data-go="home"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 11h2.7v9.5h5V15h3.6v5.5h5V11h2.7z"/></svg><span>Home</span></button>
+<button data-go="library"><svg viewBox="0 0 24 24"><path d="M20 3v13.2a3.3 3.3 0 1 1-2-3V7.6l-8 1.7v9a3.3 3.3 0 1 1-2-3V5.6z"/></svg><span>Library</span></button>
+<button data-go="search"><svg viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 6 12l4.8 4.7-1.6 1.6L15 16.500a7.500 7.500 0 1 1-4.500-13.500zm0 2.300a5.200 5.200 0 1 0 0 10.400 5.200 5.200 0 0 0 0-10.400z"/></svg><span>Search</span></button>
+</nav>
+<main id="main">
+<section id="home">
+<h1>Home</h1>
+<div class="row mix" id="mixes"></div>
+<div id="recentBox" hidden><h2>Recently played</h2><div class="row tiles" id="recent"></div></div>
+<h2>Every genre</h2><div class="row tiles" id="genres"></div>
+<h2>Where the music comes from</h2>
+<style>#credits{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:0 32px}#credits p{padding:10px 0;border-top:1px solid var(--line);font-size:15px}a{color:var(--hot)}</style>
+<div id="credits"></div>
+<small style="margin-top:14px">Files come from the <a href="https://github.com/SoundSafari/CC0-1.0-Music">CC0 1.0 Music archive</a>. Volume was evened out between songs. Cover art was drawn for this player.</small>
+</section>
+<section id="library" hidden>
+<style>
+.head{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.pill{padding:0 18px;border-radius:10px;background:var(--side);color:var(--hot);font-weight:700;display:flex;align-items:center;gap:8px}.pill svg{width:20px;height:20px}.pill[aria-pressed=true]{background:var(--hot);color:light-dark(#fff,#1b1917)}
+.song{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 44px;align-items:center;border-bottom:1px solid var(--line);gap:4px}
+.song .go{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:center;text-align:left;padding:8px 0}.song img{border-radius:7px}.song strong{font-weight:600;display:block}.song time{font-size:14px;color:var(--dim);padding-right:8px}.song button svg{width:21px;height:21px}
+.song.now strong{color:var(--hot)}.none{padding:48px 0;color:var(--dim);max-width:40ch}
+#q{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--side);color:inherit;font:inherit;padding:0 16px;margin-bottom:12px}
+</style>
+<h1>Library</h1>
+<div class="head"><button class="pill" id="playAll"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Play</button><button class="pill" id="shufAll">Shuffle</button><button class="pill" id="onlyFav" aria-pressed="false">Favourites</button><a class="pill" id="addSong" hidden target="_blank" rel="noopener" style="text-decoration:none;min-height:44px">Add a song</a></div>
+<div id="songs"></div>
+</section>
+<section id="search" hidden><h1>Search</h1><input id="q" type="search" placeholder="Songs, artists or genres" aria-label="Search songs, artists or genres" autocomplete="off"><div id="hits"></div></section>
+</main>
+<style>
+#bar{grid-area:bar;background:var(--bar);border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding:8px 20px;gap:12px}
+#open{display:grid;grid-template-columns:50px minmax(0,1fr);gap:12px;text-align:left;align-items:center}#open img{border-radius:7px}#open strong{display:block;font-weight:600}
+.ctl{display:flex;align-items:center;justify-content:center;gap:4px}#bar .end{display:flex;justify-content:flex-end;align-items:center}#bar .end input{max-width:130px}
+@media(max-width:800px){
+#app{grid-template:"main" minmax(0,1fr) "bar" auto "side" auto/minmax(0,1fr)}
+nav{flex-direction:row;padding:4px 8px 6px;border:0;background:var(--bar);justify-content:space-around}nav b{display:none}
+nav button{flex:1;flex-direction:column;gap:1px;justify-content:center;font-size:13px;padding:4px;color:var(--dim)}nav svg{color:inherit}nav button[aria-current=page]{background:none;color:var(--hot)}
+#bar{grid-template-columns:minmax(0,1fr) auto;margin:0 8px 4px;border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 8px;box-shadow:0 4px 18px #0002}#bar .end,#bar .wide{display:none}#open{grid-template-columns:42px minmax(0,1fr)}
+main{padding-top:22px}}
+</style>
+<div id="bar" role="region" aria-label="Player">
+<button id="open" aria-label="Open now playing"><img id="bArt" alt=""><span><strong class="cut" id="bT"></strong><small class="cut" id="bA"></small></span></button>
+<div class="ctl"><button data-a="prev" class="wide" aria-label="Previous"></button><button data-a="play" aria-label="Play"></button><button data-a="next" aria-label="Next"></button></div>
+<div class="end"><svg viewBox="0 0 24 24" style="margin:0 8px 0 0"><path d="M4 9v6h4l5 4.500V4.500L8 9zm12-1.500v9a5 5 0 0 0 0-9z"/></svg><input id="vol" type="range" min="0" max="1" step=".01" aria-label="Volume"></div>
+</div>
+</div>
+<style>
+#full{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;margin:0;color:#fff;background:#221d1a;overflow:hidden}
+#full::backdrop{background:#000}
+#blur{position:absolute;inset:-15%;width:130%;height:130%;filter:blur(60px) brightness(.42) saturate(1.3)}
+.sheet{position:relative;height:100%;overflow-y:auto;display:grid;grid-template-columns:minmax(0,440px) minmax(0,380px);gap:clamp(32px,7vw,96px);justify-content:center;align-content:center;padding:64px 28px 28px}
+#full{z-index:5}#yt{position:fixed;z-index:6;right:16px;bottom:84px;width:320px;height:200px;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 8px 28px #0006}#yt iframe{display:block;width:100%;height:100%;border:0}#shut{position:fixed;top:10px;left:14px;z-index:7;color:#fff}#say{z-index:8}
+@media(max-width:800px){#yt{right:8px;bottom:134px;width:280px}main{padding-bottom:230px}}
+.play #fArt{border-radius:14px;box-shadow:0 20px 50px #0007;width:min(100%,50vh);margin:0 auto 22px}
+.name{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center}.name strong{font-size:23px;display:block;line-height:1.2}#full small{color:#fffc}
+.t{display:flex;justify-content:space-between;font-size:14px;color:#fffc;font-variant-numeric:tabular-nums}
+.big{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.big svg{width:28px;height:28px}.big [data-a=play] svg{width:48px;height:48px}.big [data-a=play]{width:64px;height:64px}.big .on{color:#ffb199}
+#sleep{border-radius:10px;background:#fff2;padding:0 16px;font-size:15px;margin-top:14px}#lic{margin-top:12px}#lic a{color:inherit}
+.up h2{margin:0 0 8px}#queue{max-height:62vh;overflow-y:auto}#queue .song{border-color:#fff3;grid-template-columns:minmax(0,1fr) 44px}
+@media(max-width:800px){.sheet{grid-template-columns:minmax(0,440px);align-content:start;padding-inline:24px}#queue{max-height:none}}
+#say{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#1b1917;color:#fff;border:1px solid #fff3;padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:90vw}#say.s{opacity:1}
+</style>
+<dialog id="full" aria-label="Now playing">
+<img id="blur" alt="">
+<div class="sheet"><div class="play"><img id="fArt" alt="">
+<div class="name"><div><strong class="cut" id="fT"></strong><small class="cut" id="fA"></small></div><button id="fFav"></button></div>
+<input id="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Position in song"><div class="t"><span id="cur">0:00</span><span id="left"></span></div>
+<div class="big"><button data-a="shuffle" aria-label="Shuffle"></button><button data-a="prev" aria-label="Previous"></button><button data-a="play" aria-label="Play"></button><button data-a="next" aria-label="Next"></button><button data-a="repeat" aria-label="Repeat"></button></div>
+<button id="sleep">Sleep timer: off</button><small id="lic"></small></div>
+<div class="up"><h2>Up next</h2><div id="queue"></div></div></div>
+</dialog>
+<button id="shut" hidden aria-label="Close now playing"><svg viewBox="0 0 24 24"><path d="m4 8 8 8 8-8 1.600 1.600L12 19.200 2.400 9.600z"/></svg></button>
+<div id="yt" hidden><div id="ytv"></div></div>
+<div id="say" role="status"></div>
+<audio id="au" preload="metadata"></audio>
+<script>
+(async()=>{
+const $=i=>document.getElementById(i),F='https://freemusicarchive.org/music/';
+// id, title, artist, genre, seconds, licence, tile colour, artist page. Add a song: put music/<id>.mp3 and art/<id>.jpg beside this page, then add a line.
+const S=[
+['dream-pop','Dream Pop','HoliznaCC0','Dream pop',242,'CC0 1.0','#5a358f',F+'holiznacc0'],
+['cant-stop-my-feet',"Can't Stop My Feet !",'Loyalty Freak Music','Disco',186,'CC0 1.0','#5b1fb8',F+'Loyalty_Freak_Music'],
+['sunny-rasta','Sunny Rasta','Alexander Nakarada','Reggae',140,'CC BY 4.0','#0f5c36','https://creativecommons.org/licenses/by/4.0/'],
+['walk-that-dog','Walk That Dog','U.S. Army Blues','Big band jazz',225,'Public domain','#17324a','https://usarmyband.com/ensembles/the-u-s-army-blues'],
+['morning-coffee','Morning Coffee','HoliznaCC0','Lo-fi',192,'CC0 1.0','#8a4524',F+'holiznacc0'],
+['starlight-city','Starlight City','Zane Little','Chiptune',106,'CC0 1.0','#281d63','https://opengameart.org/content/starlight-city-loop-included'],
+['summer-pride','Summer Pride','Loyalty Freak Music','Hip-hop beat',173,'CC0 1.0','#b3263b',F+'Loyalty_Freak_Music'],
+['goldberg-aria','Goldberg Variations: Aria','Kimiko Ishizaka','Classical piano',300,'CC0 1.0','#123a36',F+'Kimiko_Ishizaka/The_Open_Goldberg_Variations'],
+['ghost-surf-rock','Ghost Surf Rock','Loyalty Freak Music','Surf rock',247,'CC0 1.0','#0d4a5f',F+'Loyalty_Freak_Music'],
+['maple-leaf-rag','Maple Leaf Rag','Kevin MacLeod','Ragtime',179,'CC0 1.0','#9c2912','https://freepd.com']
+].map(([id,t,a,g,d,l,c,u])=>({id,t,a,g,d,l,c,u}));
+// songs.json holds the YouTube songs that the GitHub workflow adds.
+const added=await fetch('songs.json',{cache:'no-cache'}).then(x=>x.json()).catch(()=>[]);
+for(const y of added)if(/^[\w-]{11}$/.test(y.id))S.push({id:'yt-'+y.id,yt:y.id,t:String(y.title),a:String(y.artist),g:'YouTube',d:0,l:'plays from YouTube',u:'https://www.youtube.com/watch?v='+y.id});
+const pic=id=>by[id].yt?`https://i.ytimg.com/vi/${by[id].yt}/mqdefault.jpg`:`art/${id}.jpg`;
+const by=Object.fromEntries(S.map(s=>[s.id,s])),all=S.map(s=>s.id),free=all.filter(i=>!by[i].yt),tube=all.filter(i=>by[i].yt);
+const M=[['All genres','Ten songs, one of each kind','#b8330f',free],['Chill','Lo-fi, dream pop and piano','#5a358f',['morning-coffee','dream-pop','goldberg-aria','summer-pride']],['Dance floor','Disco, surf rock, chiptune','#0d4a5f',['cant-stop-my-feet','ghost-surf-rock','starlight-city','sunny-rasta']],['Piano and brass','Ragtime, big band, Bach','#17324a',['walk-that-dog','maple-leaf-rag','goldberg-aria']]];
+if(tube.length)M.unshift(['Your songs','Added from YouTube','#7a1f3d',tube]);
+const I={play:'M7 4v16l13-8z',pause:'M6 4h4.500v16H6zm7.500 0H18v16h-4.500z',next:'M3 5v14l8.500-7zm8.500 0v14l8.500-7zM20 5h2v14h-2z',prev:'M21 5v14l-8.500-7zm-8.500 0v14L4 12zM2 5h2v14H2z',shuffle:'M16 3l5 4-5 4V8h-2.500l-8 10H2v-2.500h2.300l8-10H16zM2 5.500h3.500L8 8.700 6.500 10.600 4.300 8H2zM16 13l5 4-5 4v-3h-3.700l-2.200-2.800 1.500-1.900 1.900 2.200H16z',repeat:'M7 5h9V2l5 4.200L16 10.500v-3H7A2.500 2.500 0 0 0 4.500 10v2H2v-2a5 5 0 0 1 5-5zm10 14H8v3l-5-4.200L8 13.500v3h9a2.500 2.500 0 0 0 2.500-2.500v-2H22v2a5 5 0 0 1-5 5z',heart:'M12 21 3.500 12.600a5.500 5.500 0 0 1 8.500-7 5.500 5.500 0 0 1 8.500 7z',open:'M12 21 3.500 12.600a5.500 5.500 0 0 1 8.500-7 5.500 5.500 0 0 1 8.500 7zm0-2.900 7-7a3.500 3.500 0 0 0-5.600-4.100L12 8.700 10.600 7A3.500 3.500 0 0 0 5 11.100z',add:'M3 5h12v2H3zm0 5h12v2H3zm0 5h8v2H3zm14-2h2v3h3v2h-3v3h-2v-3h-3v-2h3z',x:'m6 4.600 6 6 6-6L19.400 6l-6 6 6 6-1.400 1.400-6-6-6 6L4.600 18l6-6-6-6z'};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`,e=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
+const mm=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem('nada-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('nada-'+k,JSON.stringify(v))}catch{}}};
+const au=$('au');
+const ok=a=>(Array.isArray(a)?a:[]).filter(i=>by[i]);
+let favs=new Set(ok(ls.get('favs',[]))),rec=ok(ls.get('rec',[])),q=[...all],pos=0,shuf=ls.get('shuf',false),rep=ls.get('rep',0),onlyFav=false,view='home',drag=false,sleep=0,sleepT=0,blobUrl='',errs=0;
+const last=ls.get('last',null);if(last&&by[last.id])pos=q.indexOf(last.id);
+const now=()=>by[q[pos]];
+let sayT;const say=t=>{$('say').textContent=t;$('say').className='s';clearTimeout(sayT);sayT=setTimeout(()=>$('say').className='',2200)};
+
+const save=()=>{ls.set('favs',[...favs]);ls.set('rec',rec)};
+
+// YouTube songs use YouTube's own embedded player, which has to stay visible while it plays.
+let yp=null,yApi=null,yState=-1;
+const isY=()=>!!now().yt,paused=()=>isY()?yState!==1&&yState!==3:au.paused,cur=()=>isY()?yp?.getCurrentTime?.()||0:au.currentTime,dur=()=>(isY()?yp?.getDuration?.():au.duration)||now().d;
+const api=()=>yApi??=new Promise((yes,no)=>{window.onYouTubeIframeAPIReady=()=>{const y=new YT.Player('ytv',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,origin:location.origin},events:{onReady(){yp=y;y.setVolume(+$('vol').value*100);yes(y)},onStateChange(x){yState=x.data;if(!isY())return;if(x.data===1)mark();btns();if(x.data===0)next(true)},onError(x){yState=-1;btns();say([101,150].includes(x.data)?'Its owner blocks this song outside YouTube':'YouTube could not play this song')}}})};
+ const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{yApi=null;s.remove();no(new Error('blocked'))};document.head.append(s)});
+const place=()=>{const b=$('yt'),y=isY(),f=$('full').open;b.hidden=!y;$('fArt').style.visibility=y?'hidden':'';if(!y)return;if(f){const a=$('fArt').getBoundingClientRect(),H=Math.max(200,a.width*9/16);b.style.cssText=`left:${a.left}px;top:${a.top+(a.height-H)/2}px;width:${a.width}px;height:${H}px`}else b.style.cssText=''};
+const full=o=>{o?$('full').show():$('full').close();$('app').inert=o;$('shut').hidden=!o;place();(o?$('shut'):$('open')).focus()};
+const mark=()=>{errs=0;const id=now().id;if(rec[0]!==id){rec=[id,...rec.filter(x=>x!==id)].slice(0,8);save();lists()}};
+const stop=()=>isY()?yp?.pauseVideo():au.pause();
+
+
+const row=(id,o={})=>{const s=by[id],f=favs.has(id);return`<div class="song${id===now().id?' now':''}"><button class="go" data-play="${id}" ${o.q!=null?`data-q="${o.q}"`:''}><img src="${pic(id)}" alt="" loading="lazy"><span><strong class="cut">${e(s.t)}</strong><small class="cut">${e(s.a)}${o.q!=null?'':' · '+e(s.g)}</small></span></button>`+(o.q!=null?`<button data-del="${o.q}" aria-label="Remove ${e(s.t)} from queue">${ic('x')}</button>`:`<time>${s.d?mm(s.d):''}</time><button data-fav="${id}" class="${f?'on':''}" aria-pressed="${f}" aria-label="Favourite ${e(s.t)}">${ic(f?'heart':'open')}</button><button data-add="${id}" aria-label="Play ${e(s.t)} next">${ic('add')}</button>`)+'</div>'};
+const tile=(id,top)=>{const s=by[id];return`<button data-play="${id}"><img src="${pic(id)}" alt=""><strong class="cut">${e(top?s.g:s.t)}</strong><small class="cut">${e(top?s.t:s.a)}</small></button>`};
+const shown=()=>onlyFav?all.filter(i=>favs.has(i)):all;
+const lists=()=>{
+ $('songs').innerHTML=shown().map(i=>row(i)).join('')||'<p class="none">No favourites yet. Tap the heart beside a song to keep it here.</p>';
+ const t=$('q').value.trim().toLowerCase(),h=all.filter(i=>(by[i].t+' '+by[i].a+' '+by[i].g).toLowerCase().includes(t));
+ $('hits').innerHTML=h.map(i=>row(i)).join('')||'<p class="none">No songs match. Try an artist or a genre such as jazz.</p>';
+ $('recentBox').hidden=!rec.length;$('recent').innerHTML=rec.map(i=>tile(i)).join('');
+ $('queue').innerHTML=q.slice(pos+1).map((i,k)=>row(i,{q:pos+1+k})).join('')||'<small>Nothing queued after this song.</small>';
+ const f=favs.has(now().id);$('fFav').innerHTML=ic(f?'heart':'open');$('fFav').setAttribute('aria-pressed',f);$('fFav').setAttribute('aria-label','Favourite this song')};
+const btns=()=>{for(const b of document.querySelectorAll('[data-a]')){const a=b.dataset.a;b.innerHTML=ic(a==='play'&&!paused()?'pause':a);if(a==='play')b.setAttribute('aria-label',paused()?'Play':'Pause');
+ if(a==='shuffle'){b.classList.toggle('on',shuf);b.setAttribute('aria-pressed',shuf)}
+ if(a==='repeat'){b.classList.toggle('on',rep>0);b.setAttribute('aria-label',['Repeat off','Repeat all','Repeat this song'][rep]);if(rep===2)b.innerHTML=ic(a).replace('</svg>','<circle cx="19" cy="5" r="5" fill="#fff"/><text x="19" y="8" font-size="8" font-weight="800" text-anchor="middle" fill="#221d1a">1</text></svg>')}}};
+const show=()=>{const s=now(),art=pic(s.id);for(const i of['bArt','fArt','blur'])$(i).src=art;$('bT').textContent=$('fT').textContent=s.t;$('bA').textContent=$('fA').textContent=s.a;
+ $('lic').innerHTML=s.yt?`<a href="${s.u}" target="_blank" rel="noopener">Open in YouTube</a>`:`${e(s.g)} · Licence: ${e(s.l)}`;
+ if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:s.a,album:'Addle Music',artwork:[{src:new URL(art,location.href).href,sizes:'800x800',type:'image/jpeg'}]})}catch{}
+ lists();time();place();btns()};
+const load=(go,at=0)=>{const s=now();if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=''}
+ if(s.yt){au.pause();au.removeAttribute('src');yState=-1;show();api().then(y=>{if(now().id===s.id)y[go?'loadVideoById':'cueVideoById']({videoId:s.yt,startSeconds:at})}).catch(()=>say('YouTube could not load. Check your connection or ad blocker'));return}
+ yp?.stopVideo();au.src=`music/${s.id}.mp3`;if(at)au.addEventListener('loadedmetadata',()=>jump(at),{once:true});show();if(go)start()};
+const start=()=>isY()?api().then(y=>y.playVideo()).catch(()=>say('YouTube could not load')):au.play().then(mark).catch(x=>{if(x.name!=='AbortError')say('Tap play to start')});
+// If the host cannot serve part of a file, fetch the whole song so skipping ahead still works.
+const jump=async t=>{if(isY()){yp?.seekTo(t,true);return}const end=au.seekable.length?au.seekable.end(au.seekable.length-1):0;if(end+1>=t){au.currentTime=t;return}
+ const id=now().id,was=!au.paused;try{const b=await(await fetch(`music/${id}.mp3`)).blob();if(now().id!==id)return;blobUrl=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));au.src=blobUrl;au.addEventListener('loadedmetadata',()=>{au.currentTime=t;if(was)au.play()},{once:true})}catch{say('Could not skip there')}};
+const mixUp=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const playList=(l,id)=>{if(!l.length)return;if(shuf){id??=l[Math.floor(Math.random()*l.length)];q=[id,...mixUp(l.filter(x=>x!==id))];pos=0}else{q=[...l];pos=Math.max(0,q.indexOf(id))}load(true)};
+const next=auto=>{if(auto&&rep===2){jump(0);start();return}if(pos<q.length-1){pos++;load(true)}else if(rep||!auto){if(shuf)q=mixUp(q);pos=0;load(true)}};
+const prev=()=>{if(cur()>4||pos===0)jump(0);else{pos--;load(true)}};
+const act={play:()=>paused()?start():stop(),next:()=>next(false),prev,
+ shuffle(){shuf=!shuf;ls.set('shuf',shuf);const id=now().id;if(shuf)q=[...q.slice(0,pos+1),...mixUp(q.slice(pos+1))];else{q=all.filter(i=>q.includes(i));pos=q.indexOf(id)}btns();lists()},
+ repeat(){rep=(rep+1)%3;ls.set('rep',rep);btns()}};
+const fav=id=>{const v=!favs.has(id);v?favs.add(id):favs.delete(id);save();lists();say(v?'Added to favourites':'Removed from favourites')};
+const time=()=>{const d=dur(),t=cur();if(!drag){$('seek').max=Math.floor(d)||1;$('seek').value=t;$('cur').textContent=mm(t)}$('left').textContent='-'+mm(d-(drag?+$('seek').value:t));$('seek').style.setProperty('--p',($('seek').value/($('seek').max||1)*100)+'%')};
+const go=v=>{view=v;for(const s of['home','library','search'])$(s).hidden=s!==v;for(const b of document.querySelectorAll('nav button'))b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$('main').scrollTop=0;if(v==='search')$('q').focus()};
+
+document.addEventListener('click',x=>{const b=x.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.a)act[d.a]();else if(d.go)go(d.go);else if(d.mix)playList(M[d.mix][3]);else if(d.fav)fav(d.fav);
+ else if(d.add){q.splice(pos+1,0,d.add);lists();say(by[d.add].t+' plays next')}
+ else if(d.del){q.splice(+d.del,1);lists()}
+ else if(d.q){pos=+d.q;load(true)}
+ else if(d.play)d.play===now().id&&!paused()?full(true):playList(b.closest('#songs')?shown():all,d.play)});
+$('open').onclick=()=>full(true);$('shut').onclick=()=>full(false);$('fFav').onclick=()=>fav(now().id);
+$('playAll').onclick=()=>playList(shown(),shown()[0]);$('shufAll').onclick=()=>{shuf=true;ls.set('shuf',true);btns();playList(shown())};
+$('onlyFav').onclick=()=>{onlyFav=!onlyFav;$('onlyFav').setAttribute('aria-pressed',onlyFav);lists()};
+$('q').oninput=lists;
+$('seek').oninput=()=>{drag=true;$('cur').textContent=mm($('seek').value);time()};$('seek').onchange=()=>{drag=false;jump(+$('seek').value)};
+const vol=v=>{au.volume=v;yp?.setVolume(v*100);$('vol').value=v;$('vol').style.setProperty('--p',v*100+'%');ls.set('vol',v)};$('vol').oninput=()=>vol(+$('vol').value);
+$('sleep').onclick=()=>{const o=[0,15,30,60];sleep=o[(o.indexOf(sleep)+1)%4];clearTimeout(sleepT);if(sleep)sleepT=setTimeout(()=>{stop();sleep=0;$('sleep').textContent='Sleep timer: off'},sleep*6e4);$('sleep').textContent='Sleep timer: '+(sleep?sleep+' minutes':'off')};
+let lastSave=0;const tick=()=>{time();if(Date.now()-lastSave>4000){lastSave=Date.now();ls.set('last',{id:now().id,t:cur()})}};au.ontimeupdate=()=>{if(!isY())tick()};setInterval(()=>{if(isY()&&!paused())tick()},500);
+addEventListener('resize',place);document.querySelector('.sheet').addEventListener('scroll',place);
+au.onplay=au.onpause=btns;au.onended=()=>{if(!isY())next(true)};au.onloadedmetadata=time;au.onerror=()=>{if(!au.getAttribute('src'))return;say('This song could not load');btns()};
+if('mediaSession'in navigator)for(const[k,f]of[['play',start],['pause',stop],['nexttrack',()=>next(false)],['previoustrack',prev],['seekto',d=>jump(d.seekTime)]])try{navigator.mediaSession.setActionHandler(k,f)}catch{}
+addEventListener('keydown',x=>{if(x.key==='Escape'&&$('full').open){full(false);return}if(x.target.matches('input,button,a'))return;if(x.key===' '){x.preventDefault();act.play()}else if(x.key==='ArrowRight')jump(cur()+10);else if(x.key==='ArrowLeft')jump(Math.max(0,cur()-10))});
+
+$('mixes').innerHTML=M.map(([n,s,c,l],i)=>`<button data-mix="${i}" style="background:${c}" aria-label="Play ${n}"><div class="quad">${[0,1,2,3].map(k=>`<img src="${pic(l[k%l.length])}" alt="">`).join('')}</div><span><strong>${n}</strong><i>${s}</i></span></button>`).join('');
+$('genres').innerHTML=free.map(i=>tile(i,true)).join('');
+$('credits').innerHTML=S.filter(s=>!s.yt).map(s=>`<p>${e(s.t)}, <a href="${s.u}">${e(s.a)}</a><small>${e(s.l)}</small></p>`).join('');
+// On <name>.github.io/<repo>/ the button opens the workflow page of that repository.
+if(location.hostname.endsWith('.github.io')){const o=location.hostname.split('.')[0],n=location.pathname.split('/')[1]||location.hostname;$('addSong').href=`https://github.com/${o}/${n}/actions/workflows/addle-music.yml`;$('addSong').hidden=false}
+vol(ls.get('vol',.9));go('home');btns();load(false,last?.id===now().id?last.t:0);
+})();
+</script>
+</body>
+</html>
