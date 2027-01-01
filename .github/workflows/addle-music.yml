@@ -57,7 +57,7 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir _site
-          cp -r index.html songs.json music art _site/
+          cp -r index.html songs.json music art player _site/
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

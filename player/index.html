@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Addle Player</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A quiet now-playing screen with a sleep timer, for Spotify Premium.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2a211c;--dim:#ffffffb8}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--bg);transition:background .6s}
+body{margin:0;min-height:100svh;color:#fff;font:16px/1.4 Figtree,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;min-width:44px;min-height:44px;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+a{color:inherit}h1{font-size:36px;line-height:1.05;margin:0 0 14px;font-weight:800}h2{font-size:21px;margin:0;font-weight:700}p{margin:0}
+svg{width:24px;height:24px;fill:currentColor;display:block;margin:auto}
+small{color:var(--dim);font-size:14px;display:block}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand{display:inline-flex;align-items:center;gap:8px;font-weight:600;text-decoration:none;min-height:44px}.brand svg{margin:0}
+#login{min-height:100svh;display:grid;align-content:center;justify-items:start;gap:18px;max-width:440px;margin:auto;padding:28px}
+#in,.pill{background:#fff;color:#1c1613;border-radius:24px;padding:0 24px;font-weight:700}
+#app{display:grid;grid-template-columns:minmax(0,440px) minmax(0,400px);gap:clamp(36px,7vw,96px);justify-content:center;align-items:center;min-height:100svh;padding:28px}
+#art{display:block;width:min(100%,46vh);aspect-ratio:1;border-radius:8px;margin:0 auto 26px;background:#ffffff14}
+.name strong{font-size:23px;line-height:1.25;display:block}.name small{font-size:18px}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer;color:#ffffffcc}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,currentColor var(--p,0%),#ffffff38 var(--p,0%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,currentColor var(--p,0%),#ffffff38 var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-4px;border-radius:50%;background:#fff}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}
+.t{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.big{display:flex;justify-content:space-evenly;margin:12px 0}.big button{width:76px;height:76px}.big svg{width:46px;height:46px}#play svg{width:62px;height:62px}
+.volr{display:grid;grid-template-columns:20px minmax(0,1fr) 20px;gap:12px;align-items:center;color:var(--dim)}.volr svg{width:20px;height:20px}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.foot button{display:flex;align-items:center;gap:8px;padding:0 10px;font-size:14px}.foot button svg{margin:0}
+#panel{height:min(760px,calc(100svh - 56px));display:flex;flex-direction:column;gap:12px}
+#q{width:100%;height:48px;border:0;border-radius:12px;background:#ffffff1f;padding:0 16px}#q::placeholder{color:var(--dim)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{padding:0 14px;border-radius:10px;font-weight:600}.tabs [aria-pressed=true]{background:#ffffff2e}
+#list{flex:1;overflow-y:auto}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;padding:7px 4px;border-bottom:1px solid #ffffff24}
+.row img,.row i{display:block;width:48px;height:48px;border-radius:4px;background:#ffffff14}.row strong{font-weight:600;display:block}.ex{font-size:11px;font-weight:700;background:#ffffff38;border-radius:3px;padding:1px 5px;margin-right:6px}
+.none{padding:28px 4px;color:var(--dim)}.end{display:flex;justify-content:space-between;align-items:center}.end button{padding:0 10px;text-decoration:underline;font-size:14px}
+#say{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:90vw;background:#120e0c;border:1px solid #ffffff38;border-radius:20px;padding:10px 18px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}#say.s{opacity:1}
+@media(max-width:800px){#app{grid-template-columns:minmax(0,440px);padding:24px 24px 40px}#panel{height:auto}#list{overflow:visible}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="login" hidden><h1>Addle Player</h1><p>A quiet now-playing screen for your Spotify Premium account, with your playlists and a sleep timer.</p><button id="in">Log in with Spotify</button><small>Your login is kept only in this browser, and logging out deletes it. This is a personal project and isn't made by Spotify.</small></main>
+<main id="app" hidden>
+<section aria-label="Now playing">
+<img id="art" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+<div class="name"><strong class="cut" id="title">Nothing playing</strong><small class="cut" id="artist">Pick a song or a playlist</small></div>
+<input id="seek" type="range" min="0" max="1" value="0" aria-label="Position in song"><div class="t"><span id="cur">0:00</span><span id="left">-0:00</span></div>
+<div class="big"><button id="prev" aria-label="Previous"></button><button id="play" aria-label="Play"></button><button id="next" aria-label="Next"></button></div>
+<div class="volr"><svg viewBox="0 0 24 24"><path d="M8 9v6h4l5 4.500V4.500L12 9z"/></svg><input id="vol" type="range" min="0" max="1" step=".01" aria-label="Volume"><svg viewBox="0 0 24 24"><path d="M2 9v6h4l5 4.500V4.500L6 9zm11-1.500v9a5 5 0 0 0 0-9zm0-4v2.200a6.500 6.500 0 0 1 0 12.600v2.200a8.700 8.700 0 0 0 0-17z"/></svg></div>
+<div class="foot"><button id="sleep" aria-label="Sleep timer: off"><svg viewBox="0 0 24 24"><path d="M20.500 14.500A8.500 8.500 0 0 1 9.500 3.500a8.700 8.700 0 1 0 11 11z"/></svg><span id="nap"></span></button><a class="brand" id="link" href="https://open.spotify.com" target="_blank" rel="noopener"></a></div>
+</section>
+<section id="panel" aria-label="Your music">
+<input id="q" type="search" placeholder="Search songs" aria-label="Search songs" autocomplete="off">
+<div class="tabs"><button data-tab="playlists">Playlists</button><button data-tab="liked">Liked songs</button><button data-tab="queue">Up next</button></div>
+<div id="list"></div>
+<div class="end"><a class="brand" id="more" href="https://open.spotify.com" target="_blank" rel="noopener"></a><button id="out">Log out</button></div>
+</section>
+</main>
+<div id="say" role="status"></div>
+<script>
+{
+const CLIENT='37a0a12bc0b044c08834acf6d6c60112'; // public Client ID. Never put the Client Secret in this file.
+const BACK=new URL('./',location.href).href,SCOPE='streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-library-read playlist-read-private playlist-read-collaborative';
+const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`),mm=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const I={play:'M7 4v16l13-8z',pause:'M6 4h4.500v16H6zm7.500 0H18v16h-4.500z',next:'M2.500 6.300v11.400a1 1 0 0 0 1.550.83L12 13.300v4.400a1 1 0 0 0 1.550.83l8.500-5.700a1 1 0 0 0 0-1.660l-8.500-5.700A1 1 0 0 0 12 6.300v4.400L4.050 5.470A1 1 0 0 0 2.500 6.300z',prev:'M21.500 6.300v11.400a1 1 0 0 1-1.550.83L12 13.300v4.400a1 1 0 0 1-1.550.83l-8.500-5.700a1 1 0 0 1 0-1.660l8.500-5.700A1 1 0 0 1 12 6.300v4.400l7.950-5.230a1 1 0 0 1 1.550.83z'};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+const LOGO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>';
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem('addle-player-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('addle-player-'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('addle-player-'+k)}catch{}}};
+let sayT;const say=(t,ms=3500)=>{$('say').textContent=t;$('say').className='s';clearTimeout(sayT);sayT=setTimeout(()=>$('say').className='',ms)};
+
+// Login: authorization code with PKCE, so no secret is needed.
+const b64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),rnd=n=>b64(crypto.getRandomValues(new Uint8Array(n)));
+const login=async()=>{const v=rnd(64),state=rnd(16);ls.set('pkce',{v,state});
+ const c=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))));
+ location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:CLIENT,response_type:'code',redirect_uri:BACK,scope:SCOPE,state,code_challenge_method:'S256',code_challenge:c})};
+let tok=ls.get('tok',null),busy=null;
+const grab=async body=>{const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:CLIENT,...body})}),j=await r.json().catch(()=>({}));
+ if(!r.ok){const x=new Error(j.error_description||j.error||'Login failed');x.gone=r.status===400||r.status===401;throw x}
+ tok={a:j.access_token,r:j.refresh_token||tok?.r,x:Date.now()+(j.expires_in-60)*1000};ls.set('tok',tok)};
+const token=async force=>{if(!tok)throw new Error('Logged out');if(force||Date.now()>tok.x){busy??=grab({grant_type:'refresh_token',refresh_token:tok.r}).finally(()=>busy=null);try{await busy}catch(x){if(x.gone)logout('Your Spotify login expired. Log in again.');throw x}}return tok.a};
+const api=async(path,o={},again)=>{const r=await fetch('https://api.spotify.com/v1'+path,{method:o.method||'GET',headers:{Authorization:'Bearer '+await token(again===401),...(o.body?{'Content-Type':'application/json'}:{})},body:o.body?JSON.stringify(o.body):undefined});
+ if(r.status===401&&!again)return api(path,o,401);
+ const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch{}
+ if(!r.ok){const x=new Error(r.status===429?'Spotify is busy. Try again in a minute.':r.status===403?'Spotify refused this: '+(j?.error?.message||'not allowed'):j?.error?.message||'Spotify error '+r.status);x.status=r.status;throw x}return j};
+
+// Player
+let sp=null,dev='',st=null,at=0,drag=false,wait;
+const logout=m=>{sp?.disconnect();sp=null;dev='';st=null;tok=null;for(const k of['tok','pkce','vol'])ls.del(k);clearTimeout(sleepT);cache={};$('app').hidden=true;$('login').hidden=false;document.documentElement.style.removeProperty('--bg');if(m)say(m,6000)};
+const sdk=()=>new Promise((yes,no)=>{if(window.Spotify)return yes();window.onSpotifyWebPlaybackSDKReady=yes;const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>no(new Error('Spotify’s player was blocked. Check your ad blocker.'));document.head.append(s)});
+const connect=async()=>{try{await sdk();if(!tok||sp)return;sp=new Spotify.Player({name:'Addle Player',volume:+$('vol').value,getOAuthToken:cb=>token().then(cb).catch(()=>{})});
+ const on=(n,f)=>sp.addListener(n,f);
+ on('ready',x=>{dev=x.device_id;clearTimeout(wait)});on('not_ready',()=>{dev=''});
+ on('player_state_changed',s=>{if(!s)return;const was=st?.track_window.current_track?.uri;st=s;at=Date.now();draw(was!==s.track_window.current_track?.uri)});
+ on('initialization_error',()=>say('This browser can’t play Spotify. Try Chrome or Edge.',9000));on('authentication_error',()=>logout('Spotify didn’t accept the login. Log in again.'));
+ on('account_error',()=>say('Spotify says this account doesn’t have full Premium.',9000));on('playback_error',()=>say('Spotify couldn’t play this song.'));on('autoplay_failed',()=>say('Press play once to start.'));
+ wait=setTimeout(()=>{if(!dev)say('Spotify’s player isn’t answering. Reload the page to try again.',9000)},20000);
+ if(!await sp.connect())say('Spotify’s player couldn’t connect. Reload the page.',9000)}catch(x){say(x.message,9000)}};
+const play=async body=>{sp?.activateElement?.();if(!dev)return say('Still connecting to Spotify. Try again in a moment.');
+ const send=()=>api('/me/player/play?device_id='+encodeURIComponent(dev),{method:'PUT',body});
+ try{try{await send()}catch(x){if(x.status!==404)throw x;await new Promise(r=>setTimeout(r,1200));await send()}if(innerWidth<=800)scrollTo({top:0,behavior:'smooth'})}catch(x){say(x.message,6000)}};
+const track=()=>st?.track_window.current_track,cur=()=>!st?0:Math.min(st.duration,st.position+(st.paused?0:Date.now()-at))/1000;
+const big=a=>a?.[0]&&[...a].sort((x,y)=>(y.width||0)-(x.width||0))[0].url,url=a=>{const u=a?.[a.length>1?a.length-1:0]?.url||'';return u.startsWith('https://')?u:''};
+const tint=u=>{const m=new Image();m.crossOrigin='anonymous';m.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.drawImage(m,0,0,16,16);const d=x.getImageData(0,0,16,16).data;let s=[0,0,0];for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)s[k]+=d[i+k]/256;const f=Math.min(1,62/(Math.max(...s)||1));document.documentElement.style.setProperty('--bg',`rgb(${s.map(v=>Math.round(v*f))})`)}catch{}};m.src=u};
+const draw=fresh=>{const k=track();$('play').innerHTML=ic(st&&!st.paused?'pause':'play');$('play').setAttribute('aria-label',st&&!st.paused?'Pause':'Play');
+ if(k){$('title').textContent=k.name;$('artist').textContent=k.artists.map(a=>a.name).join(', ');if(fresh){const u=big(k.album.images)||'';if(u.startsWith('https://')){$('art').src=u;tint(u)}$('link').href=k.id?'https://open.spotify.com/track/'+encodeURIComponent(k.id):'https://open.spotify.com';document.title=k.name+' · Addle Player';
+  if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:k.name,artist:$('artist').textContent,album:k.album.name,artwork:u?[{src:u}]:[]})}catch{}}}
+ time();if(tab==='queue')list()};
+const time=()=>{const d=(st?.duration||0)/1000,t=drag?+$('seek').value:cur();if(!drag){$('seek').max=Math.floor(d)||1;$('seek').value=t}$('cur').textContent=mm(t);$('left').textContent='-'+mm(d-t);$('seek').style.setProperty('--p',(d?t/d*100:0)+'%')};
+setInterval(()=>{if(st&&!st.paused)time()},500);
+
+// Lists
+let tab=ls.get('tab','playlists'),cache={},rows=[],seq=0;
+const song=t=>({uri:t.uri,img:url(t.album?.images),name:t.name,sub:(t.artists||[]).map(a=>a.name).join(', '),ex:t.explicit,d:t.duration_ms});
+const get={playlists:async()=>((await api('/me/playlists?limit=20')).items||[]).filter(Boolean).map(p=>({ctx:p.uri,img:url(p.images),name:p.name,sub:'Playlist'})),
+ liked:async()=>((await api('/me/tracks?limit=20')).items||[]).map(x=>x.track||x.item).filter(Boolean).map(song),
+ queue:async()=>(st?.track_window.next_tracks||[]).map(song),
+ search:async t=>((await api('/search?'+new URLSearchParams({type:'track',limit:10,q:t}))).tracks?.items||[]).filter(Boolean).map(song)};
+const list=async()=>{const n=++seq,t=$('q').value.trim(),key=t?'search':tab;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',!t&&b.dataset.tab===tab);
+ try{if(!t&&cache[key])rows=cache[key];else{if(key!=='queue')$('list').innerHTML='<p class="none">Loading…</p>';const r=await get[key](t);if(n!==seq)return;rows=r;if(key==='playlists'||key==='liked')cache[key]=r}
+  $('list').innerHTML=rows.map((r,i)=>`<button class="row" data-i="${i}">${r.img?`<img src="${e(r.img)}" alt="" loading="lazy">`:'<i></i>'}<span><strong class="cut">${e(r.name)}</strong><small class="cut">${r.ex?'<span class="ex" title="Explicit">E</span>':''}${e(r.sub)}</small></span><small>${r.d?mm(r.d/1000):''}</small></button>`).join('')||`<p class="none">${{search:'No songs found.',queue:'Nothing queued yet. Start a playlist to fill this.',liked:'No liked songs yet.',playlists:'No playlists yet.'}[key]}</p>`
+ }catch(x){if(n===seq&&tok){rows=[];$('list').innerHTML=`<p class="none">${e(x.message)}</p>`}}};
+$('list').onclick=x=>{const b=x.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,r=rows[i];if(r.ctx)play({context_uri:r.ctx});else{const u=rows.filter(y=>y.uri).map(y=>y.uri);play({uris:u,offset:{position:u.indexOf(r.uri)}})}};
+document.querySelector('.tabs').onclick=x=>{const t=x.target.closest('[data-tab]')?.dataset.tab;if(!t)return;tab=t;ls.set('tab',t);$('q').value='';list()};
+let qT;$('q').oninput=()=>{clearTimeout(qT);qT=setTimeout(list,400)};
+
+// Controls
+const toggle=()=>{sp?.activateElement?.();if(!st)return say('Pick a song first.');sp?.togglePlay()};
+$('play').onclick=toggle;$('next').onclick=()=>{if(st)sp?.nextTrack()};$('prev').onclick=()=>{if(st)cur()>4?sp?.seek(0):sp?.previousTrack()};
+$('seek').oninput=()=>{drag=true;time()};$('seek').onchange=()=>{drag=false;if(st){st.position=+$('seek').value*1000;at=Date.now();sp?.seek(st.position)}time()};
+const vol=v=>{$('vol').value=v;$('vol').style.setProperty('--p',v*100+'%');sp?.setVolume(v);ls.set('vol',v)};$('vol').oninput=()=>vol(+$('vol').value);
+let sleep=0,sleepT;$('sleep').onclick=()=>{const o=[0,15,30,60];sleep=o[(o.indexOf(sleep)+1)%4];clearTimeout(sleepT);const show=()=>{$('nap').textContent=sleep?sleep+' min':'';$('sleep').setAttribute('aria-label','Sleep timer: '+(sleep?sleep+' minutes':'off'))};if(sleep)sleepT=setTimeout(()=>{sp?.pause();sleep=0;show()},sleep*6e4);show();say(sleep?`Music stops in ${sleep} minutes`:'Sleep timer off')};
+addEventListener('keydown',x=>{if(!tok||x.target.matches('input,button,a'))return;if(x.key===' '){x.preventDefault();toggle()}});
+if('mediaSession'in navigator)for(const[k,f]of[['play',()=>sp?.resume()],['pause',()=>sp?.pause()],['nexttrack',()=>sp?.nextTrack()],['previoustrack',()=>sp?.previousTrack()]])try{navigator.mediaSession.setActionHandler(k,f)}catch{}
+$('in').onclick=login;$('out').onclick=()=>logout('Logged out. Your login was deleted from this browser.');
+
+$('link').innerHTML=LOGO+'Open in Spotify';$('more').innerHTML=LOGO+'See more on Spotify';$('prev').innerHTML=ic('prev');$('next').innerHTML=ic('next');draw();
+const open=()=>{$('login').hidden=true;$('app').hidden=false;vol(ls.get('vol',.8));list();connect()};
+(async()=>{const p=new URLSearchParams(location.search),k=ls.get('pkce',null);
+ if(p.has('code')||p.has('error')){history.replaceState(null,'',BACK);ls.del('pkce');
+  if(p.has('code')&&k&&p.get('state')===k.state)try{await grab({grant_type:'authorization_code',code:p.get('code'),redirect_uri:BACK,code_verifier:k.v})}catch(x){say('Login failed: '+x.message,9000)}
+  else say(p.has('error')?'Spotify login was cancelled.':'That login didn’t match. Try again.',6000)}
+ tok?open():$('login').hidden=false})();
+}
+</script>
+</body>
+</html>
