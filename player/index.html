@@ -86,7 +86,7 @@ const token=async force=>{if(!tok)throw new Error('Logged out');if(force||Date.n
 const api=async(path,o={},again)=>{const r=await fetch('https://api.spotify.com/v1'+path,{method:o.method||'GET',headers:{Authorization:'Bearer '+await token(again===401),...(o.body?{'Content-Type':'application/json'}:{})},body:o.body?JSON.stringify(o.body):undefined});
  if(r.status===401&&!again)return api(path,o,401);
  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch{}
- if(!r.ok){const x=new Error(r.status===429?'Spotify is busy. Try again in a minute.':r.status===403?'Spotify refused this: '+(j?.error?.message||'not allowed'):j?.error?.message||'Spotify error '+r.status);x.status=r.status;throw x}return j};
+ if(!r.ok){const x=new Error(r.status===429?'Spotify is busy. Try again in a minute.':r.status===403?'Spotify refused this: '+(j?.error?.message||(t&&!t.trim().startsWith('<')?t.trim().slice(0,240):'no reason given')):j?.error?.message||'Spotify error '+r.status);x.status=r.status;throw x}return j};
 
 // Player
 let sp=null,dev='',st=null,at=0,drag=false,wait;
